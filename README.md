@@ -36,3 +36,12 @@ Exit codes: `0` clean, `1` drift detected **and** `--fail-on-drift` set, `2` inv
 - Repeatable `--exclude` filters; deterministic sorted output.
 
 MIT licensed.
+
+## v0.2 — duplicate detection
+
+`cguard duplicates ./assets` groups files by SHA-256 and reports redundant bytes
+(backed by `checksum_guard.dedupe.find_duplicates` / `wasted_bytes`):
+
+```bash
+cguard duplicates ./assets
+```
