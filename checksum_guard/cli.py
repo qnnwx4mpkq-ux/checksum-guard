@@ -8,7 +8,7 @@ from typing import Optional
 
 from .core import scan, compare, write_manifest, load_manifest, render_report
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -31,11 +31,27 @@ def build_parser() -> argparse.ArgumentParser:
     check.add_argument("-f", "--format", choices=["text", "json"], default="text")
     check.add_argument("--fail-on-drift", action="store_true",
                        help="exit 1 if any added/removed/modified file (for CI)")
+
+    dup = sub.add_parser("duplicates", help="find duplicate files by hash (v0.2)")
+    dup.add_argument("directory")
+    dup.add_argument("--exclude", action="append", default=[])
     return parser
 
 
 def main(argv: Optional[list] = None) -> int:
     args = build_parser().parse_args(argv)
+    if args.command == "duplicates":
+        from .dedupe import find_duplicates, wasted_bytes
+        try:
+            dups = find_duplicates(args.directory, args.exclude)
+        except ValueError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 2
+        print(json.dumps({"groups": dups,
+                          "groups_count": len(dups),
+                          "wasted_bytes": wasted_bytes(args.directory, dups)},
+                         indent=2))
+        return 0
     try:
         if args.command == "init":
             manifest = scan(args.directory, args.exclude)
